@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Maligayang Pasko</title>
+<meta name="claude:search" content="A one-page Christmas website with falling snow, parol lanterns, a tree you can decorate, gifts that open into holiday wishes, a countdown and a Jingle Bells button. A festive greeting card site.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap">
+<style>
+/* single column: greeting, tree, gifts, countdown. Committed night-sky look */
+:root{--night:#0b1d3a;--deep:#132c54;--snow:#f3f8ff;--mist:#b7c8e4;--red:#d62f3c;--gold:#ffcb47;--pine:#1f7a4d;
+--display:'Mountains of Christmas','Comic Sans MS',cursive;--body:'Nunito',system-ui,sans-serif;color-scheme:dark}
+body{background:var(--night);color:var(--snow);font:16px/1.6 var(--body);text-align:center}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px;max-width:640px;margin:auto}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:clamp(2.8rem,12vw,4.8rem);color:var(--gold)}
+h2{font-size:2rem;margin-bottom:8px}
+p{color:var(--mist);margin:8px 0 16px}
+section{margin-top:56px}
+.parols{display:flex;justify-content:space-around;margin-bottom:8px}
+.parols svg{width:18%;max-width:90px;transform-origin:50% 0;animation:sway 3s ease-in-out infinite alternate}
+.parols svg:nth-child(2){animation-delay:-1.5s}
+@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+button{font:700 1rem var(--body);border:0;border-radius:99px;padding:10px 20px;background:var(--red);color:#fff;cursor:pointer}
+button:focus-visible,svg [tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#tree{width:100%;max-width:340px;cursor:crosshair;touch-action:manipulation}
+.bulb{animation:twinkle 1.6s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.45}}
+.gifts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gift{background:none;border-radius:12px;padding:4px}
+.gift svg{width:100%;max-width:110px}
+.lid{transition:transform .35s}
+.gift.open .lid{transform:translateY(-14px) rotate(-10deg)}
+#wish{min-height:3.2em;color:var(--snow);font-weight:700;margin-top:12px}
+.count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-variant-numeric:tabular-nums}
+.count div{background:var(--deep);border-radius:12px;padding:12px 0}
+.count b{display:block;font:700 2rem var(--display);color:var(--gold)}
+footer{margin-top:56px;color:var(--mist)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+<header>
+  <div class="parols" aria-hidden="true" id="parols"></div>
+  <h1>Maligayang Pasko!</h1>
+  <p>Merry Christmas! May your home be full of food, laughter and the people you love.</p>
+  <button id="music">Play Jingle Bells</button>
+</header>
+
+<section>
+  <h2>Decorate the tree</h2>
+  <p>Tap the tree to hang an ornament.</p>
+  <svg id="tree" viewBox="0 0 300 370" role="button" tabindex="0" aria-label="Christmas tree. Press to add an ornament">
+    <rect x="132" y="310" width="36" height="50" fill="#7a4a2b"/>
+    <g fill="#1f7a4d"><path d="M150 45 215 140H85Z"/><path d="M150 95 240 230H60Z"/><path d="M150 160 270 320H30Z"/></g>
+    <path d="M150 8l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3Z" fill="#ffcb47"/>
+    <g id="balls"></g>
+  </svg>
+</section>
+
+<section>
+  <h2>Open a gift</h2>
+  <p>Each box holds a wish for you.</p>
+  <div class="gifts" id="gifts"></div>
+  <p id="wish" aria-live="polite"></p>
+</section>
+
+<section>
+  <h2 id="cdTitle">Countdown to Christmas</h2>
+  <p id="cdNote"></p>
+  <div class="count"><div><b id="d">0</b>days</div><div><b id="h">0</b>hours</div><div><b id="m">0</b>mins</div><div><b id="s">0</b>secs</div></div>
+</section>
+
+<footer>Made with love this Christmas.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+
+// Parol lanterns
+const star=(R,r)=>Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,k=i%2?r:R;return (50+k*Math.cos(a))+','+(55+k*Math.sin(a))}).join(' ');
+$('parols').innerHTML=['#d62f3c','#ffcb47','#2fa56a'].map(c=>`<svg viewBox="0 0 100 130"><path d="M50 0V15" stroke="#b7c8e4" stroke-width="2" fill="none"/><circle cx="50" cy="55" r="42" fill="none" stroke="${c}" stroke-width="5"/><polygon points="${star(40,17)}" fill="${c}"/><circle cx="50" cy="55" r="10" fill="#fff4c2"/><path d="M22 87l-8 34M30 92l-4 36M78 87l8 34M70 92l4 36" stroke="${c}" stroke-width="4" fill="none"/></svg>`).join('');
+
+// Tree ornaments
+const colors=['#d62f3c','#ffcb47','#5bc0ff','#ff7ac2','#f3f8ff'];
+let n=0;
+function ball(x,y){
+  const c=document.createElementNS(NS,'circle');
+  c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',9);
+  c.setAttribute('fill',colors[n%colors.length]);c.setAttribute('class','bulb');
+  c.style.animationDelay=(n++%7)*-.3+'s';$('balls').appendChild(c);
+}
+[[150,100],[125,130],[180,175],[115,205],[160,230],[90,285],[200,270],[150,295]].forEach(p=>ball(...p));
+const randomBall=()=>{const y=100+Math.random()*205, w=(y-45)*.33; ball(150+(Math.random()*2-1)*w,y)};
+$('tree').addEventListener('click',e=>{
+  if(!e.detail)return randomBall();
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('tree').getScreenCTM().inverse());
+  ball(p.x,p.y);
+});
+$('tree').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();randomBall()}});
+
+// Gifts
+const wishes=[['Good health for you and your whole family.','Peace in your heart all through the season.'],
+ ['May your plans for the new year come true.','Success in everything you work hard for.'],
+ ['Plenty of joy, and plenty of Noche Buena leftovers.','May someone make you smile today.']];
+[['#d62f3c','#ffcb47'],['#2fa56a','#f3f8ff'],['#3b6fd4','#ffcb47']].forEach(([box,rib],i)=>{
+  const b=document.createElement('button');let k=0;
+  b.className='gift';b.setAttribute('aria-label','Open gift '+(i+1));
+  b.innerHTML=`<svg viewBox="0 0 100 100"><rect x="15" y="45" width="70" height="50" fill="${box}"/><rect x="44" y="45" width="12" height="50" fill="${rib}"/><g class="lid"><rect x="9" y="33" width="82" height="16" fill="${box}" stroke="${rib}" stroke-width="2"/><rect x="44" y="33" width="12" height="16" fill="${rib}"/><path d="M50 33C25 5 20 33 50 33C80 33 75 5 50 33Z" fill="none" stroke="${rib}" stroke-width="5"/></g></svg>`;
+  b.onclick=()=>{document.querySelectorAll('.gift').forEach(g=>g.classList.remove('open'));b.classList.add('open');$('wish').textContent=wishes[i][k++%2]};
+  $('gifts').appendChild(b);
+});
+
+// Countdown (viewer's local time)
+function tick(){
+  const now=new Date(), today=now.getMonth()===11&&now.getDate()===25;
+  let t=new Date(now.getFullYear(),11,25); if(now>=t) t.setFullYear(t.getFullYear()+1);
+  let s=Math.floor((t-now)/1000);
+  $('cdTitle').textContent=today?'It\u2019s Christmas Day!':'Countdown to Christmas';
+  $('cdNote').textContent=today?'Enjoy today. Here is the wait until next year.':'Until December 25, '+t.getFullYear()+'.';
+  $('d').textContent=Math.floor(s/86400);$('h').textContent=Math.floor(s/3600)%24;
+  $('m').textContent=Math.floor(s/60)%60;$('s').textContent=s%60;
+}
+tick();setInterval(tick,1000);
+
+// Jingle Bells (chorus)
+let audio=null;
+$('music').onclick=()=>{
+  if(audio){audio.close();return reset()}
+  audio=new (window.AudioContext||window.webkitAudioContext)();
+  const f={C:261.6,D:293.7,E:329.6,F:349.2,G:392};
+  let t=audio.currentTime+.05, last;
+  'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2'.split(' ').forEach(x=>{
+    const o=audio.createOscillator(), g=audio.createGain(), len=parseFloat(x.slice(1))*.28;
+    o.type='triangle';o.frequency.value=f[x[0]];
+    g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len);t+=len;last=o;
+  });
+  const mine=audio;
+  last.onended=()=>{if(audio===mine){mine.close();reset()}};
+  $('music').textContent='Stop music';
+};
+function reset(){audio=null;$('music').textContent='Play Jingle Bells'}
+
+// Snow
+const cv=$('sky'), cx=cv.getContext('2d');
+const size=()=>{cv.width=innerWidth;cv.height=innerHeight};size();addEventListener('resize',size);
+const flakes=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.5,p:Math.random()*6}));
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function draw(){
+  cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(255,255,255,.8)';
+  for(const k of flakes){
+    k.y=(k.y+k.r*.0006)%1;k.p+=.01;
+    cx.beginPath();cx.arc(k.x*cv.width+Math.sin(k.p)*15,k.y*cv.height,k.r,0,7);cx.fill();
+  }
+  if(!still)requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
